@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Separator?>
+<?import javafx.scene.image.ImageView?>
+<?import javafx.scene.layout.BorderPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.StackPane?>
+<?import javafx.scene.layout.VBox?>
+<?import javafx.scene.text.Font?>
+
+<BorderPane prefHeight="700.0" prefWidth="1000.0" style="-fx-background-color: #f5f5f5;" stylesheets="@../../../../styles.css" xmlns="http://javafx.com/javafx/21" xmlns:fx="http://javafx.com/fxml/1" fx:controller="ecommerce.calvao.Controller.ProdutoDetalheController">
+    
+    <top>
+        <HBox alignment="CENTER_LEFT" prefHeight="60.0" styleClass="header-bar">
+            <padding><Insets left="20.0" right="20.0" /></padding>
+            <Button onAction="#handleVoltar" style="-fx-background-color: transparent; -fx-cursor: hand; -fx-font-size: 11pt;" text="&lt; Voltar" textFill="#3c3c3c" />
+        </HBox>
+    </top>
+
+    <center>
+        <ScrollPane fitToWidth="true" style="-fx-background-color: transparent; -fx-background: #f5f5f5;">
+            <HBox alignment="CENTER" spacing="40.0" style="-fx-padding: 40;">
+                
+                <VBox spacing="15.0">
+                    <StackPane style="-fx-background-color: white; -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.05), 10, 0, 0, 2); -fx-background-radius: 8; -fx-padding: 10;">
+                        <ImageView fx:id="produtoImage" fitHeight="400.0" fitWidth="400.0" preserveRatio="true" />
+                        <Label fx:id="placeholderLabel" text="Sem Imagem" textFill="#cccccc" />
+                    </StackPane>
+                    
+                    <HBox fx:id="thumbnailsContainer" alignment="CENTER_LEFT" spacing="10.0" prefHeight="80.0" />
+                </VBox>
+
+                <VBox spacing="15.0" HBox.hgrow="ALWAYS" maxWidth="500">
+                    
+                    <Label fx:id="nomeLabel" text="Nome do Produto" wrapText="true" style="-fx-font-size: 22pt; -fx-font-weight: bold; -fx-text-fill: #333;" />
+
+                    <VBox spacing="5.0">
+                        <Label fx:id="precoOriginalLabel" text="R$ 00,00" styleClass="price-original" visible="false" />
+                        <HBox alignment="CENTER_LEFT" spacing="15.0">
+                            <Label fx:id="precoAtualLabel" text="R$ 00,00" style="-fx-font-size: 28pt; -fx-text-fill: #00a650; -fx-font-weight: bold;" />
+                            <Label fx:id="descontoBadge" text="0% OFF" style="-fx-background-color: #ffe0b2; -fx-text-fill: #d87a38; -fx-background-radius: 4; -fx-padding: 3 8; -fx-font-weight: bold; -fx-font-size: 10pt;" visible="false" />
+                        </HBox>
+                    </VBox>
+
+                    <HBox spacing="20.0">
+                        <Label fx:id="estoqueLabel" text="Estoque: Carregando..." style="-fx-text-fill: #00a650; -fx-font-weight: bold; -fx-font-size: 10pt;" />
+                        <Label fx:id="ratingLabel" text="Avaliação: ⭐ 0.0" style="-fx-text-fill: #666; -fx-font-size: 10pt;" />
+                    </HBox>
+
+                    <Separator />
+
+                    <VBox spacing="8.0">
+                        <Label text="Descrição do Produto" style="-fx-font-size: 14pt; -fx-font-weight: bold;" />
+                        <Label fx:id="descricaoLabel" text="..." wrapText="true" style="-fx-font-size: 11pt; -fx-text-fill: #666; -fx-line-spacing: 4;" />
+                    </VBox>
+
+                    <VBox VBox.vgrow="ALWAYS" /> <HBox spacing="15.0" alignment="CENTER_LEFT">
+                        <HBox alignment="CENTER" style="-fx-background-color: #8cebc6; -fx-background-radius: 6;">
+                            <Button onAction="#diminuirQtd" text="-" style="-fx-background-color: transparent; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" />
+                            <Label fx:id="qtdLabel" text="1" style="-fx-text-fill: white; -fx-font-weight: bold; -fx-padding: 0 10;" />
+                            <Button onAction="#aumentarQtd" text="+" style="-fx-background-color: transparent; -fx-text-fill: white; -fx-font-weight: bold; -fx-cursor: hand;" />
+                        </HBox>
+
+                        <Button text="Adicionar" style="-fx-background-color: #8cebc6; -fx-text-fill: white; -fx-font-weight: bold; -fx-font-size: 14pt; -fx-padding: 10 40; -fx-cursor: hand; -fx-background-radius: 6;" HBox.hgrow="ALWAYS" maxWidth="Infinity" />
+                    </HBox>
+
+                </VBox>
+            </HBox>
+        </ScrollPane>
+    </center>
+</BorderPane>

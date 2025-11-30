@@ -1,21 +1,23 @@
 package ecommerce.calvao.App;
 
 import ecommerce.calvao.Controller.ProdutoCellController;
+import ecommerce.calvao.Controller.ProdutoDetalheController; // <--- Importante
 import ecommerce.calvao.Model.Produto;
 import ecommerce.calvao.Service.ProductAPI;
 
 import javafx.application.Platform;
 import javafx.fxml.FXML;
 import javafx.fxml.FXMLLoader;
+import javafx.scene.Parent;
 import javafx.scene.control.Label;
 import javafx.scene.control.RadioButton;
 import javafx.scene.control.TextField;
 import javafx.scene.control.ToggleGroup;
 import javafx.scene.layout.FlowPane;
 import javafx.scene.layout.VBox;
+import javafx.stage.Stage;
 
 import java.io.IOException;
-import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
@@ -37,7 +39,7 @@ public class CatalogoController {
         "40-100", new Double[]{40.0, 100.0},
         "100-200", new Double[]{100.0, 200.0},
         "200-500", new Double[]{200.0, 500.0},
-        "500-MAX", new Double[]{500.0, null}, // Null no max significa "Infinito"
+        "500-MAX", new Double[]{500.0, null},
         "ALL", new Double[]{null, null}
     );
 
@@ -49,35 +51,41 @@ public class CatalogoController {
             carregarProdutos();
         });
         
-        allPricesRadio.setSelected(true);
+        if (allPricesRadio != null) {
+            allPricesRadio.setSelected(true);
+        }
+        
+        // Carrega produtos assim que abrir
+        carregarProdutos();
     }
 
     private void initializeFilterListeners() {
-        filtroVBox.getChildren().forEach(node -> {
-            if (node instanceof VBox) {
-                ((VBox) node).getChildren().stream()
-                    .filter(child -> child instanceof RadioButton)
-                    .map(child -> (RadioButton) child)
-                    .forEach(rb -> {
-                        rb.setToggleGroup(precoToggleGroup);
-                        rb.selectedProperty().addListener((obs, oldVal, newVal) -> {
-                            if (newVal) carregarProdutos(); 
+        if (filtroVBox != null) {
+            filtroVBox.getChildren().forEach(node -> {
+                if (node instanceof VBox) {
+                    ((VBox) node).getChildren().stream()
+                        .filter(child -> child instanceof RadioButton)
+                        .map(child -> (RadioButton) child)
+                        .forEach(rb -> {
+                            rb.setToggleGroup(precoToggleGroup);
+                            rb.selectedProperty().addListener((obs, oldVal, newVal) -> {
+                                if (newVal) carregarProdutos(); 
+                            });
                         });
-                    });
-            }
-        });
+                }
+            });
+        }
     }
 
     private void carregarProdutos() {
         produtosFlowPane.getChildren().clear();
         contadorProdutosLabel.setText("Filtrando produtos...");
 
-        // 1. Captura os limites de preço selecionados
         Double minPriceTemp = null;
         Double maxPriceTemp = null;
-        RadioButton selectedRadio = (RadioButton) precoToggleGroup.getSelectedToggle();
         
-        if (selectedRadio != null) {
+        if (precoToggleGroup.getSelectedToggle() != null) {
+            RadioButton selectedRadio = (RadioButton) precoToggleGroup.getSelectedToggle();
             String key = (String) selectedRadio.getUserData();
             if (priceFilters.containsKey(key)) {
                 Double[] limits = priceFilters.get(key);
@@ -86,24 +94,18 @@ public class CatalogoController {
             }
         }
         
-        // Variáveis finais para usar dentro do Lambda
         final Double minPrice = minPriceTemp;
         final Double maxPrice = maxPriceTemp;
         
         String searchTerm = searchField.getText();
         
-        // 2. Chama a API pedindo TUDO (passa null nos preços para o backend não filtrar errado)
         productAPI.fetchProducts(null, null, searchTerm)
                 .thenApply(produtos -> {
-                    // 3. FILTRAGEM INTELIGENTE NO JAVA (CLIENTE)
-                    // Aqui aplicamos a lógica: Preço Promocional x Preço Original
                     return produtos.stream().filter(p -> {
-                        // Calcula qual o preço real que o cliente vai pagar
                         double precoEfetivo = p.isIsPromotionActive() && p.getPromotionalPrice() > 0 
                                 ? p.getPromotionalPrice() 
                                 : p.getPrice();
                         
-                        // Verifica se está dentro do intervalo selecionado
                         boolean maiorQueMinimo = (minPrice == null) || (precoEfetivo >= minPrice);
                         boolean menorQueMaximo = (maxPrice == null) || (precoEfetivo <= maxPrice);
                         
@@ -111,7 +113,6 @@ public class CatalogoController {
                     }).collect(Collectors.toList());
                 })
                 .thenAccept(produtosFiltrados -> {
-                    // 4. Atualiza a tela com a lista já filtrada corretamente
                     Platform.runLater(() -> {
                         String textoContador = produtosFiltrados.isEmpty() 
                                 ? "Nenhum produto encontrado" 
@@ -137,8 +138,35 @@ public class CatalogoController {
             VBox produtoCell = fxmlLoader.load();
             ProdutoCellController controller = fxmlLoader.getController();
             controller.setProduto(produto);
+            
+            // --- AQUI ESTÁ O SEGREDO DO CLIQUE ---
+            produtoCell.setOnMouseClicked(event -> abrirDetalhes(produto));
+            produtoCell.setStyle(produtoCell.getStyle() + "-fx-cursor: hand;");
+            // -------------------------------------
+
             produtosFlowPane.getChildren().add(produtoCell);
         } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
+    // Método que faz a troca de tela
+    private void abrirDetalhes(Produto produto) {
+        try {
+            // Debug para sabermos se o clique funcionou
+            System.out.println("Abrindo detalhes do produto: " + produto.getName());
+
+            FXMLLoader loader = new FXMLLoader(getClass().getResource("/ecommerce/calvao/View/ProdutoDetalheView.fxml"));
+            Parent root = loader.load();
+            
+            ProdutoDetalheController controller = loader.getController();
+            controller.setProduto(produto);
+            
+            Stage stage = (Stage) produtosFlowPane.getScene().getWindow();
+            stage.getScene().setRoot(root);
+            
+        } catch (IOException e) {
+            System.err.println("Erro fatal ao abrir detalhes: " + e.getMessage());
             e.printStackTrace();
         }
     }
@@ -146,6 +174,6 @@ public class CatalogoController {
     @FXML
     private void handleRedefinirBusca() {
         searchField.clear();
-        allPricesRadio.setSelected(true);
+        if(allPricesRadio != null) allPricesRadio.setSelected(true);
     }
 }

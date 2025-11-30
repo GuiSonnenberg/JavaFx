@@ -14,22 +14,16 @@ import java.util.concurrent.CompletableFuture;
 
 public class ProductAPI {
 
-    private static final String BASE_URL = "http://localhost:3000/api/v1/products";
+    // URL da API no Railway
+    private static final String BASE_URL = "https://apicalvaodecria-production.up.railway.app/api/v1/products";
+    
+    // Se estiver rodando local, use:
+    // private static final String BASE_URL = "http://localhost:3000/api/v1/products";
+
     private final HttpClient httpClient = HttpClient.newHttpClient();
     private final ObjectMapper objectMapper = new ObjectMapper();
 
-    /**
-     * Busca produtos no backend com base nos filtros.
-     * Agora busca TODOS os produtos (limit=1000) de uma vez.
-     * * @param minPrice Preço mínimo.
-     * @param maxPrice Preço máximo.
-     * @param searchTerm Termo de busca por nome.
-     * @return Future com a lista de produtos.
-     */
-    // CORREÇÃO: Removemos o 'int page' desta linha
     public CompletableFuture<List<Produto>> fetchProducts(Double minPrice, Double maxPrice, String searchTerm) {
-        
-        // Define limit=1000 e page=1 fixo para trazer tudo
         StringBuilder uriBuilder = new StringBuilder(BASE_URL).append("?limit=25&page=1"); 
         
         if (minPrice != null) {
@@ -39,13 +33,11 @@ public class ProductAPI {
             uriBuilder.append("&maxPrice=").append(maxPrice); 
         }
         
-        // Lógica de Busca
         if (searchTerm != null && !searchTerm.trim().isEmpty()) {
             try {
                 String encodedSearch = java.net.URLEncoder.encode(searchTerm.trim(), java.nio.charset.StandardCharsets.UTF_8.toString());
                 uriBuilder.append("&search=").append(encodedSearch); 
             } catch (UnsupportedEncodingException e) {
-                // Ignora falha de encoding
             }
         }
 
@@ -58,14 +50,30 @@ public class ProductAPI {
                 .build();
 
         return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
-                .thenApply(response -> {
-                    // --- ESPIÃO (DEBUG) ---
-                    System.out.println("STATUS CODE: " + response.statusCode());
-                    System.out.println("RESPOSTA DO SERVIDOR: " + response.body());
-                    // ----------------------
-                    return response.body();
-                })
+                .thenApply(response -> response.body())
                 .thenApply(this::parseProducts);
+    }
+
+    // --- NOVO MÉTODO: BUSCAR PRODUTO POR ID (COM DESCRIÇÃO) ---
+    public CompletableFuture<Produto> fetchProductById(String id) {
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create(BASE_URL + "/" + id))
+                .header("Accept", "application/json")
+                .GET()
+                .build();
+
+        return httpClient.sendAsync(request, HttpResponse.BodyHandlers.ofString())
+                .thenApply(HttpResponse::body)
+                .thenApply(body -> {
+                    try {
+                        JsonNode root = objectMapper.readTree(body);
+                        JsonNode dataNode = root.get("data"); // A API devolve o objeto dentro de 'data'
+                        return objectMapper.treeToValue(dataNode, Produto.class);
+                    } catch (Exception e) {
+                        e.printStackTrace();
+                        return null;
+                    }
+                });
     }
 
     private List<Produto> parseProducts(String responseBody) {
